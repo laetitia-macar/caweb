@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel &amp; Co - Responsive page template</title>
+
+    <style>
+        /* =====================================================
+           1. BASE (mobile-first: applies at every width)
+           ===================================================== */
+
+        /* CSS variables: each color is declared once and reused,
+           so changing a shade means editing a single line. */
+        :root {
+            --color-page: rgb(213, 204, 226);
+            --color-block: rgb(204, 188, 227);
+            /* Accessibility fix: darker violet than the original
+               rgb(149, 106, 215). Contrast against the block background goes
+               from about 2.2:1 to about 3.9:1, which meets the 3:1 minimum
+               of WCAG 2.1 criterion 1.4.11 (non-text contrast). */
+            --color-accent: rgb(112, 62, 181);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Verdana, sans-serif;
+            font-size: 1em;
+            margin: 0;
+            padding: 10px;
+            background-color: var(--color-page);
+            display: grid;
+            /* Mobile default: a single column. Blocks stack in HTML source
+               order, so no per-block placement rules are needed. */
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        /* Child combinator: one rule gives the same frame to every direct
+           child of body, image included. */
+        body > * {
+            border: 1px solid black;
+            border-radius: 10px;
+            padding: 10px;
+            background-color: var(--color-block);
+            /* Safety net: if a very long word still cannot fit (extreme zoom,
+               tiny screen), it is cut instead of overflowing the block.
+               "break-word" is used rather than "anywhere" on purpose: it does
+               not shrink the min-content size that the desktop grid relies on.
+               The property is inherited, so headings and paragraphs are
+               covered. Links opt out of it (see the "a" rule below). */
+            overflow-wrap: break-word;
+        }
+
+        h1, h2, h3, p {
+            margin: 0 0 8px 0;
+        }
+
+        /* Links: the 2px border and 3px padding of the hover/focus state exist
+           at rest too (transparent border), and the negative margin of -5px
+           (2px border + 3px padding) cancels their size. Result: at rest the
+           link takes exactly the same space as a plain link, and on
+           hover/focus only the border color changes, so nothing moves. */
+        a {
+            color: inherit;
+            text-decoration: none;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 3px;
+            margin: -5px;
+            /* Bug fix: a link is an atomic box. inline-block keeps its frame
+               in one piece (an inline link's border is split in two when its
+               text wraps), and nowrap + normal overflow-wrap keep each label
+               on one line and never cut a word such as "Pricing". The menu
+               wraps whole links instead (flex-wrap on the list). Margins are
+               also applied vertically in inline-block, which still cancels
+               the border and padding exactly. */
+            display: inline-block;
+            white-space: nowrap;
+            overflow-wrap: normal;
+        }
+
+        /* :focus (not :focus-visible) on purpose: it keeps the behavior
+           required by the specification, including on mouse click. */
+        a:hover,
+        a:focus {
+            border-color: var(--color-accent);
+        }
+
+        /* =====================================================
+           2. COMPONENTS (Flexbox)
+           ===================================================== */
+
+        /* Header and footer share the same flex base: grouping the selectors
+           avoids repeating four declarations. Only justify-content differs. */
+        #head,
+        #foot {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        #head {
+            justify-content: space-between;
+        }
+
+        #foot {
+            justify-content: space-around;
+        }
+
+        #foot p {
+            margin: 0;
+        }
+
+        #head nav ul {
+            list-style-type: none;
+            margin: 5px;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            /* Bug fix: without wrapping, the 4 links (20px side margins
+               included) overflow the screen on narrow phones. Combined with
+               the nowrap links, whole links move to the next line. When there
+               is enough room, the rendering is unchanged. */
+            flex-wrap: wrap;
+        }
+
+        #head nav ul li {
+            margin: 5px 20px;
+        }
+
+        /* Image: same frame as the other blocks (via body > *).
+           Mobile: full width, natural height. */
+        #img {
+            display: block;
+            width: 100%;
+        }
+
+        /* =====================================================
+           3. DESKTOP (>= 768px)
+           Mobile-first means a single media query is enough, so there is no
+           gap between two queries (max-width: 767px / min-width: 768px) for
+           fractional widths such as zoomed or high-DPI screens.
+           ===================================================== */
+        @media (min-width: 768px) {
+            body {
+                /* Bug fix: the 4th column uses min-content as its minimum
+                   instead of a fixed 140px. The column can never be narrower
+                   than its longest unbreakable word (e.g. the "Advertising"
+                   h2), so that word is no longer cut or pushed out of its
+                   block. It adapts to the font and the user's text size.
+                   Columns 2 and 3 keep minmax(140px, 1fr). */
+                grid-template-columns:
+                    minmax(200px, 2fr)
+                    repeat(2, minmax(140px, 1fr))
+                    minmax(min-content, 1fr);
+                grid-template-rows:
+                    minmax(70px, auto)
+                    minmax(100px, auto)
+                    minmax(150px, auto)
+                    minmax(100px, auto)
+                    minmax(70px, auto);
+
+                /* grid-template-areas: the layout is "drawn" as text. Each word
+                   is a zone; repeating a word makes the zone span several
+                   cells. Easier to read than 8 grid-column/grid-row pairs. */
+                grid-template-areas:
+                    "head  head  head   head"
+                    "intro intro others pub"
+                    "art   img   others pub"
+                    "art   img   others misc"
+                    "foot  foot  foot   foot";
+            }
+
+            /* Each block is attached to its zone. */
+            #head   { grid-area: head; }
+            #intro  { grid-area: intro; }
+            #art    { grid-area: art; }
+            #img    { grid-area: img; }
+            #others { grid-area: others; }
+            #pub    { grid-area: pub; }
+            #misc   { grid-area: misc; }
+            #foot   { grid-area: foot; }
+
+            #img {
+                /* Bug fix: with height: 100%, the image's natural height could
+                   stretch rows 3 and 4, and rows would change size when the
+                   image finishes loading. height: 0 makes the image
+                   contribute nothing to row sizing, and min-height: 100% then
+                   makes it fill its grid cell once the rows are sized by the
+                   text content. */
+                height: 0;
+                min-height: 100%;
+                /* object-fit: cover: the image fills its cell without being
+                   distorted (it is cropped if needed). */
+                object-fit: cover;
+            }
+        }
+
+        /* =====================================================
+           4. MOBILE (<= 767px)
+           No dedicated rules: mobile is the base style (section 1).
+           Blocks follow the HTML order: header, intro, main article,
+           image, other articles, advertising, info, footer.
+           ===================================================== */
+    </style>
+</head>
+<body>
+    <!-- Header: site title + main navigation -->
+    <header id="head">
+        <h1>Pixel &amp; Co</h1>
+        <nav>
+            <ul>
+                <li><a href="#">Our Services</a></li>
+                <li><a href="#">Our Projects</a></li>
+                <li><a href="#">About Us</a></li>
+                <li><a href="#">Pricing</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Introduction -->
+    <section id="intro">
+        <h2>Main title</h2>
+        <p><em>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</em></p>
+    </section>
+
+    <!-- Main content: only one <main> per page -->
+    <main id="art">
+        <article>
+            <h2>Article title</h2>
+            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+            <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.</p>
+        </article>
+    </main>
+
+    <!-- Image (direct child of body: it gets the same frame as the other
+         blocks). In the URL, & is written &amp; so the HTML is valid; the
+         browser reads exactly the same address. -->
+    <img id="img"
+         src="https://images.unsplash.com/photo-1795348782682-efc852fecf79?fm=jpg&amp;q=60&amp;w=800&amp;auto=format&amp;fit=crop"
+         alt="Street photography at night">
+
+    <!-- Other articles -->
+    <section id="others">
+        <h2>Other articles</h2>
+        <article>
+            <h3>Article 1</h3>
+            <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Sit amet consectetur adipiscing elit quisque faucibus ex.</p>
+        </article>
+        <article>
+            <h3>Article 2</h3>
+            <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Sit amet consectetur adipiscing elit quisque faucibus ex.</p>
+        </article>
+        <article>
+            <h3>Article 3</h3>
+            <p>Lorem ipsum dolor sit amet consectetur adipiscing elit. Sit amet consectetur adipiscing elit quisque faucibus ex.</p>
+        </article>
+    </section>
+
+    <!-- Complementary content -->
+    <aside id="pub">
+        <h2>Advertising</h2>
+        <p>Ad space</p>
+    </aside>
+
+    <aside id="misc">
+        <h2>Info</h2>
+        <p>Useful information</p>
+    </aside>
+
+    <!-- Footer -->
+    <footer id="foot">
+        <a href="#">About</a>
+        <a href="#">Legal notice</a>
+        <a href="#">Contact</a>
+        <p>Pixel &amp; Co</p>
+    </footer>
+</body>
+</html>
